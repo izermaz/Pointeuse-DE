@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="fr">
+<link rel="manifest" href="./manifest.json">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#67C2A5">
+<title>Danielson - Pointeuse</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%238B1518'/%3E%3Cstop offset='100%25' stop-color='%23E32227'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='18' fill='url(%23g)'/%3E%3Ctext x='50' y='52' font-family='Arial Black,sans-serif' font-weight='900' font-size='19' fill='white' text-anchor='middle'%3Edanielson%3C/text%3E%3Ctext x='64' y='73' font-family='Georgia,serif' font-style='italic' font-weight='bold' font-size='16' fill='white' text-anchor='middle'%3EUsinage%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%238B1518'/%3E%3Cstop offset='100%25' stop-color='%23E32227'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='18' fill='url(%23g)'/%3E%3Ctext x='50' y='52' font-family='Arial Black,sans-serif' font-weight='900' font-size='19' fill='white' text-anchor='middle'%3Edanielson%3C/text%3E%3Ctext x='64' y='73' font-family='Georgia,serif' font-style='italic' font-weight='bold' font-size='16' fill='white' text-anchor='middle'%3EUsinage%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg-main: #67C2A5;
+    --bg-btn: #3F8E7E;
+    --bg-btn-active: #2e6b5e;
+    --bg-card: rgba(255, 255, 255, 0.16);
+    --text-light: #ffffff;
+    --text-dark: #1b3b32;
+    --yellow-over: #fff59d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background-color: var(--bg-main); color: var(--text-light); min-height: 100vh; display: flex; flex-direction: column; padding: 12px; user-select: none; }
+  .header { display: flex; justify-content: space-between; align-items: center; background: var(--bg-card); padding: 8px 12px; border-radius: 12px; margin-bottom: 10px; gap: 8px; }
+  .brand-logo { width: 46px; height: 46px; flex-shrink: 0; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+  .header-item { text-align: center; }
+  .header-label { font-size: 10px; text-transform: uppercase; opacity: 0.85; letter-spacing: 0.4px; }
+  .header-val { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .btn-config { background: var(--bg-btn); border: none; color: white; width: 38px; height: 38px; border-radius: 10px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .grid-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .stat-box { background: var(--bg-card); padding: 10px; border-radius: 12px; text-align: center; transition: background 0.3s; }
+  .stat-box.pause-live { background: rgba(255, 193, 7, 0.35); border: 1px solid rgba(255, 235, 59, 0.7); }
+  .stat-box.goal-ok { background: rgba(46, 125, 50, 0.55); border: 1px solid #a5d6a7; }
+  .stat-box.full { grid-column: span 2; display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; }
+  .stat-title { font-size: 12px; opacity: 0.9; margin-bottom: 3px; }
+  .stat-sub { font-size: 11px; color: #fff59d; font-weight: 700; margin-top: 2px; }
+  .stat-value { font-size: 23px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat-box.full .stat-value { font-size: 19px; }
+  .obj-input { background: rgba(255,255,255,0.25); border: 1px solid rgba(255,255,255,0.4); color: white; font-size: 15px; font-weight: 700; width: 66px; text-align: center; border-radius: 8px; padding: 3px; }
+  .btn-pointer { width: 100%; background: var(--bg-btn); color: white; border: none; padding: 16px; border-radius: 14px; font-size: 19px; font-weight: 800; letter-spacing: 1px; box-shadow: 0 4px 12px rgba(0,0,0,0.18); cursor: pointer; margin-bottom: 10px; }
+  .btn-pointer:active { transform: scale(0.98); background: var(--bg-btn-active); }
+  .list-container { flex: 1; background: rgba(255,255,255,0.92); color: var(--text-dark); border-radius: 12px; padding: 10px; overflow-y: auto; max-height: 36vh; margin-bottom: 10px; }
+  .list-header { font-size: 12px; font-weight: 700; color: var(--bg-btn); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .list-item { padding: 9px 10px; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600; border-radius: 6px; }
+  .list-item:last-child { border-bottom: none; }
+  .list-item.overtime { background-color: var(--yellow-over); }
+  .item-left { flex: 1; cursor: pointer; padding: 2px 0; }
+  .item-right { display: flex; align-items: center; gap: 8px; }
+  .badge-type { padding: 3px 8px; border-radius: 6px; font-size: 11px; color: white; cursor: pointer; }
+  .badge-in { background: #2e7d32; }
+  .badge-out { background: #c62828; }
+  .btn-del { background: #eceff1; color: #c62828; border: none; width: 28px; height: 28px; border-radius: 6px; font-weight: 800; font-size: 14px; cursor: pointer; }
+  .empty-msg { text-align: center; color: #777; padding: 20px; font-size: 14px; }
+  .footer-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .btn-sec { background: var(--bg-btn); color: white; border: none; padding: 11px 6px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; }
+  #barcode-overlay { position: fixed; inset: 0; background: #ffffff; z-index: 999; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; color: #111; }
+  #barcode-overlay.active { display: flex; }
+  .scan-title { font-size: 20px; font-weight: 800; color: #3F8E7E; margin-bottom: 10px; text-align: center; }
+  .scan-sub { font-size: 14px; color: #555; margin-bottom: 25px; text-align: center; }
+  .progress-wrap { width: 80%; max-width: 300px; height: 8px; background: #eee; border-radius: 4px; overflow: hidden; margin-top: 25px; }
+  .progress-bar { height: 100%; background: #67C2A5; width: 100%; transition: width 0.1s linear; }
+  .btn-close-scan { margin-top: 30px; background: #3F8E7E; color: white; border: none; padding: 12px 28px; border-radius: 10px; font-size: 16px; font-weight: 600; }
+  #config-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 998; display: none; align-items: center; justify-content: center; padding: 20px; }
+  #config-modal.active { display: flex; }
+  .modal-card { background: white; color: #222; padding: 20px; border-radius: 16px; width: 100%; max-width: 340px; text-align: center; }
+  .modal-card h3 { color: #3F8E7E; margin-bottom: 8px; }
+  .modal-card p { font-size: 13px; color: #555; margin-bottom: 12px; }
+  .modal-input { width: 100%; padding: 11px; font-size: 17px; text-align: center; border: 2px solid #67C2A5; border-radius: 10px; margin-bottom: 12px; font-weight: 700; text-transform: uppercase; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <svg class="brand-logo" viewBox="0 0 100 100" xmlns="http://w3.org">
+      <defs>
+        <linearGradient id="duGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#8B1518"/>
+          <stop offset="100%" stop-color="#E32227"/>
+        </linearGradient>
+      </defs>
+      <rect width="100" height="100" rx="18" fill="url(#duGrad)"/>
+      <text x="50" y="52" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="18.5" fill="#ffffff" text-anchor="middle" letter-spacing="-0.5">danielson</text>
+      <text x="64" y="73" font-family="Georgia, Times, serif" font-style="italic" font-weight="bold" font-size="15.5" fill="#ffffff" text-anchor="middle">Usinage</text>
+    </svg>
+    <div class="header-item">
+      <div class="header-label">Heure</div>
+      <div class="header-val" id="lbl-now">--:--:--</div>
+    </div>
+    <div class="header-item">
+      <div class="header-label">Semaine</div>
+      <div class="header-val" id="lbl-hebdo">00:00</div>
+    </div>
+    <button class="btn-config" onclick="ouvrirConfig()">⚙️</button>
+  </div>
+
+  <div class="grid-stats">
+    <div class="stat-box" id="box-presence">
+      <div class="stat-title">Présence Réelle</div>
+      <div class="stat-value" id="lbl-presence">00:00:00</div>
+    </div>
+    <div class="stat-box" id="box-pause">
+      <div class="stat-title">Pauses Cumulées</div>
+      <div class="stat-value" id="lbl-pause">00:00:00</div>
+      <div class="stat-sub" id="lbl-pause-cours" style="display:none;">En cours : 00:00:00</div>
+    </div>
+    <div class="stat-box full" id="box-objectif">
+      <div>
+        <div class="stat-title" style="text-align:left; margin:0;">Départ estimé (Obj. <input type="text" id="txt-objectif" class="obj-input" value="07:00" onchange="sauverObjectif()">)</div>
+      </div>
+      <div class="stat-value" id="lbl-fin">--:--:--</div>
+    </div>
+  </div>
+
+  <button class="btn-pointer" onclick="actionPointer()">POINTER (IN / OUT)</button>
+
+  <div class="list-container">
+    <div class="list-header">
+      <span id="list-title">Pointages (toucher heure pour modifier)</span>
+      <span id="badge-id-display" style="opacity:0.7;"></span>
+    </div>
+    <div id="list-content"></div>
+  </div>
+
+  <div class="footer-actions">
+    <button class="btn-sec" id="btn-hist" onclick="basculerHistorique()">Historique</button>
+    <button class="btn-sec" onclick="afficherBadgeSeul()">Mon Badge</button>
+    <button class="btn-sec" id="btn-secondaire" onclick="actionSecondaire()">Vider jour</button>
+  </div>
+
+  <div style="text-align:center; font-size:11px; opacity:0.65; margin-top:8px;">Danielson Pointeuse • <span id="lbl-version"></span></div>
+
+  <div id="barcode-overlay">
+    <div class="scan-title">PRÉSENTEZ À LA BADGEUSE</div>
+    <div class="scan-sub">Montez la luminosité si nécessaire</div>
+    <img id="barcode-img" style="width:95%; max-width:360px; height:auto;">
+    <div class="progress-wrap"><div class="progress-bar" id="scan-progress"></div></div>
+    <button class="btn-close-scan" onclick="fermerCodeBarre()">Fermer (<span id="scan-sec">5</span>s)</button>
+  </div>
+
+  <div id="config-modal">
+    <div class="modal-card">
+      <h3>Configuration Badge</h3>
+      <p>Saisissez votre <b>matricule</b> (ex: 120021) ou directement votre <b>code interne</b> si vous êtes nouveau :</p>
+      <input type="text" id="input-badge-code" class="modal-input" placeholder="Matricule ou Code Badge">
+      <button class="btn-pointer" style="padding:12px; font-size:16px; margin:0;" onclick="enregistrerConfig()">Valider</button>
+    </div>
+  </div>
+
+<script>
+  var APP_VERSION = "v1.0";
+
+  var TABLE_MATRICULES = {
+    "010027": "010886N",
+    "020111": "010979Q",
+    "020010": "0100056",
+    "020113": "0110057",
+    "020060": "0100157",
+    "020112": "010998R",
+    "030076": "010565H",
+    "040072": "010841E",
+    "040023": "0100348",
+    "040016": "0100337",
+    "040059": "010645G",
+    "060015": "010046B",
+    "060337": "010995O",
+    "070063": "010820B",
+    "070070": "010901B",
+    "070068": "010891J",
+    "080025": "010876M",
+    "080020": "010696M",
+    "120043": "010631B",
+    "130090": "0110068",
+    "130030": "0100708",
+    "130061": "010558J",
+    "190045": "010859N",
+    "220018": "010797O"
+  };
+
+  var modeHistorique = false;
+  var dateActive = "";
+  var progressTimer = null;
+  var objectifDejaVibre = false;
+
+  function vibrer(pattern) {
+    if (navigator.vibrate) { try { navigator.vibrate(pattern); } catch(e) {} }
+  }
+  function getTodayKey() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function formatDateFR(isoStr) {
+    return isoStr.split("-").reverse().join("/");
+  }
+  function formatHMS(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    var h = Math.floor(sec / 3600);
+    var m = Math.floor((sec % 3600) / 60);
+    var s = sec % 60;
+    return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+  function formatHM(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    var h = Math.floor(sec / 3600);
+    var m = Math.floor((sec % 3600) / 60);
+    return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+  }
+  function arrondiQuartHeureInf(sec) {
+    var mins = Math.floor(sec / 60);
+    return Math.floor(mins / 15) * 15 * 60;
+  }
+  function getHistorique() {
+    return JSON.parse(localStorage.getItem("wp_historique") || "{}");
+  }
+  function saveHistorique(hist) {
+    localStorage.setItem("wp_historique", JSON.stringify(hist));
+  }
+  function getDayPointages(dateKey) {
+    var hist = getHistorique();
+    return hist[dateKey] || new Array();
+  }
+  function saveDayPointages(dateKey, pts) {
+    var hist = getHistorique();
+    if (pts.length === 0) { delete hist[dateKey]; }
+    else { hist[dateKey] = pts; }
+    saveHistorique(hist);
+  }
+
+  function dessinerCode128(canvas, text) {
+    var PATTERNS = new Array(
+      "212222","222122","222221","121223","121322","131222","122213","122312","132212","221213",
+      "221312","231212","112232","122132","122231","113222","123122","123221","223211","221132",
+      "221231","213212","223112","312131","311222","321122","321221","312212","322112","322211",
+      "212123","212321","232121","111323","131123","131321","112313","132113","132311","211313",
+      "231113","231311","112133","112331","132131","113123","113321","133121","313121","211331",
+      "231131","213113","213311","213131","311123","311321","331121","312113","312311","332111",
+      "314111","221411","431111","111224","111422","121124","121421","141122","141221","112214",
+      "112412","122114","122411","142112","142211","241211","221114","413111","241112","134111",
+      "111242","121142","121241","114212","124112","124211","411212","421112","421211","212141",
+      "214121","412121","111143","111341","131141","114113","114311","411113","411311","113141",
+      "114131","311141","411131","211412","211214","211232","2331112"
+    );
+    var codes = new Array();
+    codes.push(104);
+    var checksum = 104;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i) - 32;
+      if (c < 0 || c > 94) return false;
+      codes.push(c);
+      checksum += c * (i + 1);
+    }
+    codes.push(checksum % 103);
+    codes.push(106);
+
+    var bits = "";
+    for (var k = 0; k < codes.length; k++) {
+      var p = PATTERNS[codes[k]];
+      for (var j = 0; j < p.length; j++) {
+        var count = parseInt(p.charAt(j), 10);
+        var ch = (j % 2 === 0) ? "1" : "0";
+        for (var r = 0; r < count; r++) { bits += ch; }
+      }
+    }
+
+    var barW = 3, pad = 20, barH = 110;
+    canvas.width = bits.length * barW + pad * 2;
+    canvas.height = barH + 45;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#000000";
+    for (var b = 0; b < bits.length; b++) {
+      if (bits.charAt(b) === "1") ctx.fillRect(pad + b * barW, 10, barW, barH);
+    }
+    ctx.font = "bold 22px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(text, canvas.width / 2, barH + 35);
+    return true;
+  }
+  window.onload = function() {
+    dateActive = getTodayKey();
+    document.getElementById("lbl-version").innerText = APP_VERSION;
+    var savedObj = localStorage.getItem("wp_objectif");
+    if (savedObj) document.getElementById("txt-objectif").value = savedObj;
+    var badgeCode = localStorage.getItem("wp_badge_code");
+    if (!badgeCode) { ouvrirConfig(); }
+    else { document.getElementById("badge-id-display").innerText = "Badge: " + badgeCode; }
+    rafraichirListe();
+    actualiserChrono();
+    setInterval(actualiserChrono, 1000);
+  };
+
+  function ouvrirConfig() {
+    document.getElementById("input-badge-code").value = localStorage.getItem("wp_badge_code") || "";
+    document.getElementById("config-modal").classList.add("active");
+  }
+  function enregistrerConfig() {
+    var saisie = document.getElementById("input-badge-code").value.trim().toUpperCase();
+    if (!saisie) return alert("Veuillez saisir un matricule ou un code badge.");
+    var codeFinal = TABLE_MATRICULES[saisie] ? TABLE_MATRICULES[saisie] : saisie;
+    localStorage.setItem("wp_badge_code", codeFinal);
+    document.getElementById("badge-id-display").innerText = "Badge: " + codeFinal;
+    document.getElementById("config-modal").classList.remove("active");
+  }
+  function sauverObjectif() {
+    objectifDejaVibre = false;
+    localStorage.setItem("wp_objectif", document.getElementById("txt-objectif").value);
+    actualiserChrono();
+  }
+
+  function actionPointer() {
+    var badgeCode = localStorage.getItem("wp_badge_code");
+    if (!badgeCode) return ouvrirConfig();
+    vibrer(60);
+    dateActive = getTodayKey();
+    if (modeHistorique) modeHistorique = false;
+
+    var now = new Date();
+    var secDepuisMinuit = now.getHours() * 3600 + now.getMinutes() * 60;
+    var pts = getDayPointages(dateActive);
+    pts.push(secDepuisMinuit);
+    saveDayPointages(dateActive, pts);
+
+    rafraichirListe();
+    actualiserChrono();
+    afficherCodeBarre(badgeCode);
+  }
+
+  function afficherBadgeSeul() {
+    var badgeCode = localStorage.getItem("wp_badge_code");
+    if (!badgeCode) return ouvrirConfig();
+    vibrer(30);
+    afficherCodeBarre(badgeCode);
+  }
+
+  function afficherCodeBarre(code) {
+    var canvas = document.createElement("canvas");
+    if (!dessinerCode128(canvas, code)) {
+      alert("Caractère non supporté dans le code badge : " + code);
+      return;
+    }
+    document.getElementById("barcode-img").src = canvas.toDataURL("image/png");
+    var overlay = document.getElementById("barcode-overlay");
+    var prog = document.getElementById("scan-progress");
+    var secSpan = document.getElementById("scan-sec");
+    overlay.classList.add("active");
+    var reste = 50;
+    prog.style.width = "100%";
+    secSpan.innerText = "5";
+    clearInterval(progressTimer);
+    progressTimer = setInterval(function() {
+      reste--;
+      prog.style.width = (reste * 2) + "%";
+      secSpan.innerText = Math.ceil(reste / 10);
+      if (reste <= 0) fermerCodeBarre();
+    }, 100);
+  }
+
+  function fermerCodeBarre() {
+    clearInterval(progressTimer);
+    document.getElementById("barcode-overlay").classList.remove("active");
+  }
+
+  function calculerStatsJour(pts, inclureEnCours) {
+    var presence = 0, pause = 0, pauseEnCours = 0;
+    var now = new Date();
+    var nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+    for (var i = 0; i < pts.length; i += 2) {
+      if (i + 1 < pts.length) { presence += (pts[i + 1] - pts[i]); }
+      else if (inclureEnCours) { presence += Math.max(0, nowSec - pts[i]); }
+    }
+    for (var j = 1; j < pts.length - 1; j += 2) { pause += (pts[j + 1] - pts[j]); }
+    if (inclureEnCours && pts.length > 0 && pts.length % 2 === 0) {
+      pauseEnCours = Math.max(0, nowSec - pts[pts.length - 1]);
+      pause += pauseEnCours;
+    }
+    return { presence: presence, pause: pause, pauseEnCours: pauseEnCours, nowSec: nowSec };
+  }
+
+  function actualiserChrono() {
+    var now = new Date();
+    var todayKey = getTodayKey();
+    document.getElementById("lbl-now").innerText = formatHMS(now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds());
+
+    var pts = getDayPointages(todayKey);
+    var stats = calculerStatsJour(pts, true);
+    document.getElementById("lbl-presence").innerText = formatHMS(stats.presence);
+    document.getElementById("lbl-pause").innerText = formatHMS(stats.pause);
+
+    var objStr = document.getElementById("txt-objectif").value;
+    var objParts = objStr.split(":");
+    var objSec = (parseInt(objParts.shift() || "7", 10) * 3600) + (parseInt(objParts.shift() || "0", 10) * 60);
+
+    var boxPause = document.getElementById("box-pause");
+    var lblPauseCours = document.getElementById("lbl-pause-cours");
+    if (pts.length > 0 && pts.length % 2 === 0 && stats.presence < objSec) {
+      boxPause.classList.add("pause-live");
+      lblPauseCours.style.display = "block";
+      lblPauseCours.innerText = "En cours : " + formatHMS(stats.pauseEnCours);
+    } else {
+      boxPause.classList.remove("pause-live");
+      lblPauseCours.style.display = "none";
+    }
+
+    var boxObj = document.getElementById("box-objectif");
+    if (pts.length === 0) {
+      boxObj.classList.remove("goal-ok");
+      document.getElementById("lbl-fin").innerText = "--:--:--";
+    } else if (stats.presence >= objSec) {
+      boxObj.classList.add("goal-ok");
+      document.getElementById("lbl-fin").innerText = "Objectif atteint !";
+      if (!objectifDejaVibre) {
+        vibrer(new Array(200, 100, 200));
+        objectifDejaVibre = true;
+      }
+    } else {
+      boxObj.classList.remove("goal-ok");
+      var reste = objSec - stats.presence;
+      var finSec = (pts.length % 2 === 1) ? (stats.nowSec + reste) : (pts[pts.length - 1] + reste);
+      document.getElementById("lbl-fin").innerText = formatHMS(finSec % 86400);
+    }
+
+    var hist = getHistorique();
+    var dayOfWeek = (now.getDay() + 6) % 7;
+    var monday = new Date(now);
+    monday.setDate(now.getDate() - dayOfWeek);
+    monday.setHours(0,0,0,0);
+
+    var totalHebdoSec = 0;
+    var keys = Object.keys(hist);
+    for (var k = 0; k < keys.length; k++) {
+      var dateKey = keys[k];
+      if (dateKey === todayKey) continue;
+      var d = new Date(dateKey + "T00:00:00");
+      if (d >= monday && d < now) {
+        var st = calculerStatsJour(hist[dateKey], false);
+        totalHebdoSec += arrondiQuartHeureInf(st.presence);
+      }
+    }
+    totalHebdoSec += arrondiQuartHeureInf(stats.presence);
+    document.getElementById("lbl-hebdo").innerText = formatHM(totalHebdoSec);
+  }
+  function rafraichirListe() {
+    var container = document.getElementById("list-content");
+    container.innerHTML = "";
+    var isToday = (dateActive === getTodayKey());
+
+    if (!modeHistorique) {
+      document.getElementById("list-title").innerText = isToday ? "Aujourd'hui (toucher heure pour modifier)" : "Édition du " + formatDateFR(dateActive);
+      document.getElementById("btn-hist").innerText = "Historique";
+      document.getElementById("btn-secondaire").innerText = isToday ? "Vider jour" : "Retour auj.";
+
+      var pts = getDayPointages(dateActive);
+      if (pts.length === 0) {
+        container.innerHTML = '<div class="empty-msg">Aucun pointage sur cette journée</div>';
+        return;
+      }
+      pts.forEach(function(sec, idx) {
+        var isIn = idx % 2 === 0;
+        var div = document.createElement("div");
+        div.className = "list-item";
+        div.innerHTML = '<div class="item-left">' + formatDateFR(dateActive) + ' &nbsp; <b>' + formatHMS(sec) + '</b></div>' +
+                        '<div class="item-right">' +
+                        '<span class="badge-type ' + (isIn ? 'badge-in' : 'badge-out') + '">' + (isIn ? 'Entrée' : 'Sortie') + '</span>' +
+                        '<button class="btn-del" title="Supprimer">✕</button></div>';
+        div.querySelector(".item-left").onclick = function() { modifierPointage(idx); };
+        div.querySelector(".badge-type").onclick = function() { modifierPointage(idx); };
+        div.querySelector(".btn-del").onclick = function() { supprimerPointage(idx); };
+        container.appendChild(div);
+      });
+    } else {
+      document.getElementById("list-title").innerText = "Historique (toucher un jour pour éditer)";
+      document.getElementById("btn-hist").innerText = "Retour auj.";
+      document.getElementById("btn-secondaire").innerText = "Export CSV";
+
+      var hist = getHistorique();
+      var keys = Object.keys(hist).sort().reverse();
+      if (keys.length === 0) {
+        container.innerHTML = '<div class="empty-msg">Aucun historique enregistré</div>';
+        return;
+      }
+      keys.forEach(function(k) {
+        var st = calculerStatsJour(hist[k], k === getTodayKey());
+        var ptSec = arrondiQuartHeureInf(st.presence);
+        var div = document.createElement("div");
+        div.className = "list-item" + (ptSec > 7 * 3600 ? " overtime" : "");
+        div.style.cursor = "pointer";
+        div.innerHTML = '<span>' + formatDateFR(k) + '</span>' +
+                        '<span>Pointeuse: <b>' + formatHM(ptSec) + '</b> <small>(Réel: ' + formatHM(st.presence) + ')</small></span>';
+        div.onclick = function() {
+          dateActive = k;
+          modeHistorique = false;
+          rafraichirListe();
+        };
+        container.appendChild(div);
+      });
+    }
+  }
+
+  function modifierPointage(idx) {
+    var pts = getDayPointages(dateActive);
+    var h = Math.floor(pts[idx] / 3600);
+    var m = Math.floor((pts[idx] % 3600) / 60);
+    var defVal = h + "." + String(m).padStart(2, "0");
+    var saisie = prompt("Nouvelle heure (format 9.01 ou 9,01) :", defVal);
+    if (saisie === null || saisie.trim() === "") return;
+    var clean = saisie.trim().replace(",", ".").replace(":", ".");
+    var parts = clean.split(".");
+    var newH = parseInt(parts.shift(), 10);
+    var newM = 0;
+    if (parts.length > 0) {
+      var mStr = parts.shift();
+      newM = mStr.length === 1 ? parseInt(mStr, 10) * 10 : parseInt(mStr.substring(0, 2), 10);
+    }
+    if (isNaN(newH) || isNaN(newM) || newH < 0 || newH > 23 || newM < 0 || newM > 59) {
+      return alert("Format invalide. Exemple : tapez 9.01 pour 09:01.");
+    }
+    pts[idx] = newH * 3600 + newM * 60;
+    saveDayPointages(dateActive, pts);
+    rafraichirListe();
+    actualiserChrono();
+  }
+
+  function supprimerPointage(idx) {
+    var pts = getDayPointages(dateActive);
+    if (confirm("Supprimer le pointage de " + formatHM(pts[idx]) + " ?")) {
+      pts.splice(idx, 1);
+      saveDayPointages(dateActive, pts);
+      rafraichirListe();
+      actualiserChrono();
+    }
+  }
+
+  function basculerHistorique() {
+    if (modeHistorique) {
+      modeHistorique = false;
+      dateActive = getTodayKey();
+    } else {
+      modeHistorique = true;
+    }
+    rafraichirListe();
+  }
+
+  function actionSecondaire() {
+    if (modeHistorique) {
+      exporterCSV();
+    } else if (dateActive !== getTodayKey()) {
+      dateActive = getTodayKey();
+      rafraichirListe();
+    } else {
+      if (confirm("Effacer tous les pointages d'aujourd'hui ?")) {
+        saveDayPointages(getTodayKey(), new Array());
+        rafraichirListe();
+        actualiserChrono();
+      }
+    }
+  }
+
+  function exporterCSV() {
+    var hist = getHistorique();
+    var keys = Object.keys(hist).sort();
+    var csv = "Date;Presence Reelle;Presence Pointeuse (15min);Pauses;Pointages\n";
+    keys.forEach(function(k) {
+      var st = calculerStatsJour(hist[k], false);
+      var ptSec = arrondiQuartHeureInf(st.presence);
+      var ptsStr = hist[k].map(function(s) { return formatHM(s); }).join(" , ");
+      csv += formatDateFR(k) + ";" + formatHM(st.presence) + ";" + formatHM(ptSec) + ";" + formatHM(st.pause) + ';"' + ptsStr + '"\n';
+    });
+    var blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "Historique_Pointeuse.csv";
+    a.click();
+  }
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+}
+</script>
+</body>
+</html>
