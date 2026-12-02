@@ -147,7 +147,7 @@
   </div>
 
 <script>
-  var APP_VERSION = "v1.0";
+  var APP_VERSION = "v1.1";
 
   var TABLE_MATRICULES = {
     "010027": "010886N",
@@ -412,11 +412,12 @@
         vibrer(new Array(200, 100, 200));
         objectifDejaVibre = true;
       }
-    } else {
+        } else {
       boxObj.classList.remove("goal-ok");
       var reste = objSec - stats.presence;
-      var finSec = (pts.length % 2 === 1) ? (stats.nowSec + reste) : (pts[pts.length - 1] + reste);
-      document.getElementById("lbl-fin").innerText = formatHMS(finSec % 86400);
+      var nowMinSec = now.getHours() * 3600 + now.getMinutes() * 60;
+      var finSec = nowMinSec + reste;
+      document.getElementById("lbl-fin").innerText = formatHM(finSec % 86400);
     }
 
     var hist = getHistorique();
