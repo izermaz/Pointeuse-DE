@@ -67,6 +67,22 @@
   .modal-card h3 { color: #3F8E7E; margin-bottom: 8px; }
   .modal-card p { font-size: 13px; color: #555; margin-bottom: 12px; }
   .modal-input { width: 100%; padding: 11px; font-size: 17px; text-align: center; border: 2px solid #67C2A5; border-radius: 10px; margin-bottom: 12px; font-weight: 700; text-transform: uppercase; }
+  .list-item.undertime { background-color: #ffe0b2; }
+  #time-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 998; display: none; align-items: center; justify-content: center; padding: 16px; }
+  #time-modal.active { display: flex; }
+  .tm-card { background: #ffffff; color: #1b3b32; padding: 18px; border-radius: 20px; width: 100%; max-width: 320px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+  .tm-display { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 10px 0 14px; font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tm-box { background: #e8f5f1; color: #3F8E7E; padding: 6px 14px; border-radius: 12px; cursor: pointer; border: 2px solid transparent; }
+  .tm-box.active { background: #67C2A5; color: #ffffff; border-color: #3F8E7E; }
+  .tm-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+  .tm-qbtn { background: #f1f5f9; border: 1px solid #cbd5e1; color: #1b3b32; padding: 8px 0; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .tm-qbtn:active { background: #67C2A5; color: white; }
+  .tm-clock { width: 220px; height: 220px; border-radius: 50%; background: #eef7f4; margin: 0 auto 16px; position: relative; touch-action: none; }
+  .tm-center { width: 8px; height: 8px; background: #3F8E7E; border-radius: 50%; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+  .tm-hand { position: absolute; bottom: 50%; left: 50%; width: 2px; background: #3F8E7E; transform-origin: bottom center; pointer-events: none; }
+  .tm-num { position: absolute; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #1b3b32; cursor: pointer; }
+  .tm-num.selected { background: #3F8E7E; color: #ffffff; }
+  .tm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 </style>
 </head>
 <body>
@@ -145,9 +161,33 @@
       <button class="btn-pointer" style="padding:12px; font-size:16px; margin:0;" onclick="enregistrerConfig()">Valider</button>
     </div>
   </div>
-
+  <div id="time-modal">
+    <div class="tm-card">
+      <div style="font-size:13px; font-weight:700; color:#3F8E7E; text-transform:uppercase;">Ajuster le pointage</div>
+      <div class="tm-display">
+        <div class="tm-box active" id="tm-h-box" onclick="setClockMode('h')">08</div>
+        <span style="color:#3F8E7E;">:</span>
+        <div class="tm-box" id="tm-m-box" onclick="setClockMode('m')">00</div>
+      </div>
+      <div class="tm-quick">
+        <button class="tm-qbtn" onclick="ajustMin(-5)">-5m</button>
+        <button class="tm-qbtn" onclick="ajustMin(-1)">-1m</button>
+        <button class="tm-qbtn" onclick="ajustMin(1)">+1m</button>
+        <button class="tm-qbtn" onclick="ajustMin(5)">+5m</button>
+      </div>
+      <div class="tm-clock" id="tm-clock">
+        <div class="tm-hand" id="tm-hand"></div>
+        <div class="tm-center"></div>
+        <div id="tm-numbers"></div>
+      </div>
+      <div class="tm-actions">
+        <button class="btn-sec" style="background:#94a3b8;" onclick="fermerTimeModal()">Annuler</button>
+        <button class="btn-sec" onclick="validerTimeModal()">Valider</button>
+      </div>
+    </div>
+  </div>
 <script>
-  var APP_VERSION = "v1.1";
+  var APP_VERSION = "v1.2";
 
   var TABLE_MATRICULES = {
     "010027": "010886N",
@@ -483,7 +523,12 @@
         var st = calculerStatsJour(hist[k], k === getTodayKey());
         var ptSec = arrondiQuartHeureInf(st.presence);
         var div = document.createElement("div");
-        div.className = "list-item" + (ptSec > 7 * 3600 ? " overtime" : "");
+        var isPast = (k !== getTodayKey());
+		var cls = "list-item";
+		if (ptSec > 7 * 3600) cls += " overtime";
+		else if (isPast && ptSec < 7 * 3600) cls += " undertime";
+		div.className = cls;
+
         div.style.cursor = "pointer";
         div.innerHTML = '<span>' + formatDateFR(k) + '</span>' +
                         '<span>Pointeuse: <b>' + formatHM(ptSec) + '</b> <small>(Réel: ' + formatHM(st.presence) + ')</small></span>';
@@ -497,28 +542,90 @@
     }
   }
 
+  var editIdx = -1, tmH = 8, tmM = 0, tmMode = "h";
+
   function modifierPointage(idx) {
     var pts = getDayPointages(dateActive);
-    var h = Math.floor(pts[idx] / 3600);
-    var m = Math.floor((pts[idx] % 3600) / 60);
-    var defVal = h + "." + String(m).padStart(2, "0");
-    var saisie = prompt("Nouvelle heure (format 9.01 ou 9,01) :", defVal);
-    if (saisie === null || saisie.trim() === "") return;
-    var clean = saisie.trim().replace(",", ".").replace(":", ".");
-    var parts = clean.split(".");
-    var newH = parseInt(parts.shift(), 10);
-    var newM = 0;
-    if (parts.length > 0) {
-      var mStr = parts.shift();
-      newM = mStr.length === 1 ? parseInt(mStr, 10) * 10 : parseInt(mStr.substring(0, 2), 10);
-    }
-    if (isNaN(newH) || isNaN(newM) || newH < 0 || newH > 23 || newM < 0 || newM > 59) {
-      return alert("Format invalide. Exemple : tapez 9.01 pour 09:01.");
-    }
-    pts[idx] = newH * 3600 + newM * 60;
+    editIdx = idx;
+    tmH = Math.floor(pts[idx] / 3600);
+    tmM = Math.floor((pts[idx] % 3600) / 60);
+    setClockMode("h");
+    document.getElementById("time-modal").classList.add("active");
+  }
+
+  function fermerTimeModal() {
+    document.getElementById("time-modal").classList.remove("active");
+  }
+
+  function validerTimeModal() {
+    if (editIdx < 0) return;
+    var pts = getDayPointages(dateActive);
+    pts[editIdx] = tmH * 3600 + tmM * 60;
     saveDayPointages(dateActive, pts);
+    fermerTimeModal();
+    vibrer(40);
     rafraichirListe();
     actualiserChrono();
+  }
+
+  function ajustMin(delta) {
+    var total = (tmH * 60 + tmM + delta + 1440) % 1440;
+    tmH = Math.floor(total / 60);
+    tmM = total % 60;
+    renderClock();
+  }
+
+  function setClockMode(m) {
+    tmMode = m;
+    document.getElementById("tm-h-box").classList.toggle("active", m === "h");
+    document.getElementById("tm-m-box").classList.toggle("active", m === "m");
+    renderClock();
+  }
+
+  function renderClock() {
+    document.getElementById("tm-h-box").innerText = String(tmH).padStart(2, "0");
+    document.getElementById("tm-m-box").innerText = String(tmM).padStart(2, "0");
+    var wrap = document.getElementById("tm-numbers");
+    wrap.innerHTML = "";
+    var hand = document.getElementById("tm-hand");
+
+    if (tmMode === "h") {
+      // Cercle extérieur (1 à 12) + cercle intérieur (13 à 00)
+      for (var h = 0; h < 24; h++) {
+        var isInner = (h === 0 || h > 12);
+        var r = isInner ? 58 : 90;
+        var ang = ((h % 12) * 30 - 90) * Math.PI / 180;
+        var el = document.createElement("div");
+        el.className = "tm-num" + (h === tmH ? " selected" : "");
+        el.style.left = (110 + r * Math.cos(ang)) + "px";
+        el.style.top = (110 + r * Math.sin(ang)) + "px";
+        el.style.fontSize = isInner ? "11px" : "13px";
+        el.innerText = String(h).padStart(2, "0");
+        (function(val) {
+          el.onclick = function() { tmH = val; vibrer(20); setClockMode("m"); };
+        })(h);
+        wrap.appendChild(el);
+      }
+      var isInSel = (tmH === 0 || tmH > 12);
+      hand.style.height = (isInSel ? 58 : 90) + "px";
+      hand.style.transform = "translateX(-50%) rotate(" + ((tmH % 12) * 30) + "deg)";
+    } else {
+      // Cadran minutes (00 à 55 par pas de 5)
+      for (var m = 0; m < 60; m += 5) {
+        var angM = (m * 6 - 90) * Math.PI / 180;
+        var elM = document.createElement("div");
+        elM.className = "tm-num" + (m === tmM ? " selected" : "");
+        elM.style.left = (110 + 90 * Math.cos(angM)) + "px";
+        elM.style.top = (110 + 90 * Math.sin(angM)) + "px";
+        elM.innerText = String(m).padStart(2, "0");
+        (function(valM) {
+          elM.onclick = function() { tmM = valM; vibrer(20); renderClock(); };
+        })(m);
+        wrap.appendChild(elM);
+      }
+      hand.style.height = "90px";
+      hand.style.transform = "translateX(-50%) rotate(" + (tmM * 6) + "deg)";
+    }
   }
 
   function supprimerPointage(idx) {
