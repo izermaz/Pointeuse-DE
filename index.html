@@ -187,7 +187,7 @@
     </div>
   </div>
 <script>
-  var APP_VERSION = "v1.2";
+  var APP_VERSION = "v1.3";
 
   var TABLE_MATRICULES = {
     "010027": "010886N",
@@ -347,17 +347,33 @@
     actualiserChrono();
   }
 
-  function actionPointer() {
+   function actionPointer() {
     var badgeCode = localStorage.getItem("wp_badge_code");
     if (!badgeCode) return ouvrirConfig();
     vibrer(60);
-    dateActive = getTodayKey();
-    if (modeHistorique) modeHistorique = false;
 
+    if (modeHistorique) {
+      modeHistorique = false;
+      dateActive = getTodayKey();
+    }
+
+    // Si on édite un jour passé : ajoute un pointage, pas de badge, et ouvre l'horloge
+    if (dateActive !== getTodayKey()) {
+      var ptsPast = getDayPointages(dateActive);
+      ptsPast.push(12 * 3600); // 12:00 par défaut avant réglage
+      saveDayPointages(dateActive, ptsPast);
+      rafraichirListe();
+      actualiserChrono();
+      modifierPointage(ptsPast.length - 1);
+      return;
+    }
+
+    // Comportement normal pour aujourd'hui
     var now = new Date();
     var secDepuisMinuit = now.getHours() * 3600 + now.getMinutes() * 60;
     var pts = getDayPointages(dateActive);
     pts.push(secDepuisMinuit);
+    pts.sort(function(a, b) { return a - b; });
     saveDayPointages(dateActive, pts);
 
     rafraichirListe();
@@ -489,6 +505,7 @@
       document.getElementById("list-title").innerText = isToday ? "Aujourd'hui (toucher heure pour modifier)" : "Édition du " + formatDateFR(dateActive);
       document.getElementById("btn-hist").innerText = "Historique";
       document.getElementById("btn-secondaire").innerText = isToday ? "Vider jour" : "Retour auj.";
+	document.querySelector(".btn-pointer").innerText = isToday ? "POINTER (IN / OUT)" : "+ AJOUTER UN POINTAGE";
 
       var pts = getDayPointages(dateActive);
       if (pts.length === 0) {
@@ -561,6 +578,8 @@
     if (editIdx < 0) return;
     var pts = getDayPointages(dateActive);
     pts[editIdx] = tmH * 3600 + tmM * 60;
+    // Trie les heures du plus tôt au plus tard pour recalculer la séquence Entrée/Sortie
+    pts.sort(function(a, b) { return a - b; });
     saveDayPointages(dateActive, pts);
     fermerTimeModal();
     vibrer(40);
